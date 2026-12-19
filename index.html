@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#020617">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Factory Dashboard — لوحة المصنع</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#020617;position:sticky;top:0;z-index:5}
+header h1{font-size:1.15rem;margin:0 12px 0 0}
+#logoBox{width:170px;height:54px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#fff;border:1px dashed #475569;border-radius:10px;overflow:hidden;color:#64748b;font-size:.8rem;text-align:center;padding:4px}
+#logoBox img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#logoBox.admin{cursor:pointer;border-color:var(--acc)}
+body.display-mode #logoBox{width:260px;height:80px}
+nav button,.btn{background:var(--card);color:var(--txt);border:1px solid #334155;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:.95rem}
+nav button.on{background:var(--acc);color:#082f49;font-weight:700}
+.btn.primary{background:var(--acc);color:#082f49;font-weight:700}.btn.danger{background:var(--bad);color:#fff}
+main{padding:16px;max-width:1400px;margin:auto}.page{display:none}.page.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.big{font-size:2rem;font-weight:800}.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px;border-bottom:1px solid #334155;text-align:center}
+input,select,textarea{background:#0b1220;color:var(--txt);border:1px solid #334155;border-radius:7px;padding:7px;width:100%}
+label{font-size:.85rem;color:var(--mut);display:block;margin-bottom:3px}
+.f{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.f>div{flex:1;min-width:130px}
+.bar{height:10px;background:#334155;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+#toast{position:fixed;bottom:18px;inset-inline-start:18px;background:#020617;border:1px solid var(--acc);padding:10px 16px;border-radius:10px;display:none;z-index:9}
+.lang{display:flex;gap:4px}.lang button{background:var(--card);color:var(--txt);border:1px solid #334155;border-radius:8px;padding:6px 10px;cursor:pointer}.lang button.on{background:var(--acc);color:#082f49;font-weight:700}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad)}.live.on{background:var(--ok)}
+/* Mode affichage usine (plein ecran) : navigation/langue/commandes masquees,
+   KPI, tableaux et graphiques agrandis, horloge + equipe toujours visibles */
+#exitDisplayBtn{position:fixed;top:14px;inset-inline-end:14px;z-index:20;display:none;background:var(--bad);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:1.05rem;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+body.display-mode #exitDisplayBtn{display:block}
+body.display-mode nav,body.display-mode .lang,body.display-mode #who,body.display-mode .controls{display:none}
+body.display-mode header{padding:16px 22px}
+body.display-mode header h1{font-size:1.6rem}
+body.display-mode #clock{font-size:1.35rem;font-weight:700;color:var(--txt);background:var(--card);border:1px solid #334155;border-radius:10px;padding:8px 16px}
+body.display-mode .live{width:14px;height:14px}
+body.display-mode main{max-width:none;padding:22px}
+body.display-mode .card{padding:22px;border-radius:16px;margin-bottom:18px}
+body.display-mode .grid{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+body.display-mode .big{font-size:3.4rem}
+body.display-mode .card h2{font-size:1.7rem}
+body.display-mode .card .mut{font-size:1.15rem}
+body.display-mode table{font-size:1.3rem}
+body.display-mode th,body.display-mode td{padding:12px 10px}
+body.display-mode .bar{height:24px;border-radius:12px}
+body.display-mode #gTeams p{font-size:1.35rem;font-weight:700;margin:14px 0 6px}
+body.display-mode #lHand p,body.display-mode #lHourNote{font-size:1.2rem}
+
+/* Wallboard + Andon : ecran TV atelier, chiffres enormes lisibles a 10 m */
+#wallboard{position:fixed;inset:0;z-index:15;background:var(--bg);color:var(--txt);padding:28px 36px;overflow:auto;display:none}
+body.wallboard-mode #wallboard{display:block}
+body.wallboard-mode main,body.wallboard-mode header{display:none}
+#wallboard.andon-orange{background:#7c2d12;animation:andonBlink 2.4s ease-in-out infinite}
+#wallboard.andon-red{background:#7f1d1d;animation:andonBlink 1.6s ease-in-out infinite}
+@keyframes andonBlink{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.wb-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.wb-clock{font-size:2.2rem;font-weight:800}
+.wb-team{font-size:2rem;font-weight:800;background:var(--card);border:2px solid #334155;border-radius:14px;padding:8px 22px}
+.wb-title{font-size:3rem;font-weight:900;margin:10px 0 0}
+.wb-huge{font-size:11vw;line-height:1;font-weight:900;text-align:center;margin:1vh 0}
+.wb-pct{font-size:7vw;line-height:1;font-weight:900;text-align:center}
+.wb-sub{text-align:center;font-size:2rem;color:var(--mut);font-weight:700}
+#wallboard.andon-orange .wb-sub,#wallboard.andon-red .wb-sub{color:#fed7aa}
+.wb-lines{margin-top:3vh;display:grid;gap:18px}
+.wb-line{display:grid;grid-template-columns:1fr auto;gap:6px 24px;align-items:center;background:rgba(30,41,59,.75);border-radius:16px;padding:16px 24px}
+.wb-line .nm{font-size:2.4rem;font-weight:800}
+.wb-line .vl{font-size:2.6rem;font-weight:900}
+.wb-line .bar{grid-column:1/-1;height:34px;border-radius:17px}
+.wb-line .bar i{transition:width .6s}
+.wb-andon{margin-top:2vh;background:rgba(0,0,0,.35);border:4px solid #fff;border-radius:20px;padding:22px 30px;text-align:center}
+.wb-andon .a-title{font-size:3.4rem;font-weight:900}
+.wb-andon .a-line{font-size:5.5vw;line-height:1.1;font-weight:900}
+.wb-andon .a-detail{font-size:2.6rem;font-weight:800}
+.wb-missed{margin-top:2.5vh;text-align:center;font-size:2.2rem;font-weight:800}
+.wb-exit{position:fixed;bottom:18px;inset-inline-end:18px;z-index:21;background:var(--bad);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:1.05rem;font-weight:700;cursor:pointer}
+.wb-dots{text-align:center;font-size:1.6rem;letter-spacing:8px;margin-top:2vh;color:var(--mut)}
+.wb-logo{background:#fff;border-radius:12px;padding:6px 12px;display:flex;align-items:center;justify-content:center;min-width:180px;height:72px}
+.wb-logo img{max-width:260px;max-height:60px;object-fit:contain;display:block}
+.wb-controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:1.5vh}
+.wb-controls button,.wb-controls select{background:rgba(30,41,59,.9);color:var(--txt);border:2px solid #475569;border-radius:12px;padding:10px 20px;font-size:1.3rem;font-weight:800;cursor:pointer;width:auto}
+.wb-controls select{padding:9px 14px}
+@media(max-width:640px){header{padding:10px}header h1{font-size:1rem}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{padding:8px 10px;font-size:.85rem}main{padding:10px}input,select,textarea{font-size:16px;max-width:100%}.grid{grid-template-columns:1fr!important}table{display:block;overflow-x:auto;white-space:nowrap}#logoBox{width:120px;height:42px}}
+</style>
+</head>
+<body>
+<header>
+<div id="logoBox" title=""><span id="logoPlaceholder">🏭<br><span data-i18n="companyLogo">Logo de l'entreprise</span></span><img id="companyLogo" alt="" hidden></div>
+<input type="file" id="logoFile" accept="image/png,image/jpeg" hidden>
+<h1>🏭 Factory Dashboard</h1><span class="live" id="liveDot"></span><span class="mut" id="clock"></span>
+<nav>
+<button data-page="global" class="on" data-i18n="navGlobal">Global Display</button>
+<button data-page="line" data-i18n="navLine">Line Display</button>
+<button data-page="entry" data-i18n="navEntry">Line Entry</button>
+<button data-page="archive" data-i18n="navArchive">Archive &amp; Reports</button>
+<button data-page="admin" data-i18n="navAdmin">Admin</button>
+</nav>
+<span class="lang"><button data-lang="ar">عربي</button><button data-lang="fr">FR</button><button data-lang="en">EN</button></span>
+<button class="btn primary" id="installBtn" hidden data-i18n="installApp">نصّب التطبيق</button><span class="mut" id="who"></span>
+</header>
+<main>
+<section class="page on" id="page-global">
+<div class="f card controls"><div><label data-i18n="prodDay">نهار الإنتاج / Jour de production</label><input type="date" id="gDate"></div>
+<div><label data-i18n="team">الفريق / Équipe</label><select id="gTeam"><option value="" data-i18n="allABC">الكل A+B+C</option><option>A</option><option>B</option><option>C</option></select></div><div style="flex:0"><button class="btn primary fsBtn" data-i18n="fullscreen">وضع العرض الكامل</button></div><div style="flex:0"><label data-i18n="displayMode">Mode affichage</label><select class="modeSel"><option value="standard" data-i18n="modeStandard">Standard</option><option value="wallboard" data-i18n="modeWallboard">Wallboard + Andon</option></select></div></div>
+<div class="grid" id="gCards"></div>
+<div class="card"><h2 data-i18n="teamCompare">مقارنة الفرق / Comparaison des équipes</h2><div id="gTeams"></div></div>
+<div class="card"><h2 data-i18n="allLines">الخطوط الكل / Toutes les lignes</h2><div id="gLines"></div></div>
+</section>
+
+<section class="page" id="page-line">
+<div class="f card controls"><div><label data-i18n="line">الخط / Ligne</label><select id="lSel"></select></div>
+<div><label data-i18n="prodDay">نهار الإنتاج</label><input type="date" id="lDate"></div>
+<div><label data-i18n="team">الفريق</label><select id="lTeam"><option>A</option><option>B</option><option>C</option></select></div><div style="flex:0"><button class="btn primary fsBtn" data-i18n="fullscreen">وضع العرض الكامل</button></div><div style="flex:0"><label data-i18n="displayMode">Mode affichage</label><select class="modeSel"><option value="standard" data-i18n="modeStandard">Standard</option><option value="wallboard" data-i18n="modeWallboard">Wallboard + Andon</option></select></div></div>
+<div class="grid" id="lCards"></div>
+<div class="card"><h2 data-i18n="perHour">بالساعة / Par heure</h2><p class="mut" id="lHourNote"></p><div id="lTable"></div></div>
+<div class="card"><h2 data-i18n="handover">تسليم الوردية / Passation</h2><div id="lHand"></div></div>
+</section>
+
+<section class="page" id="page-entry">
+<div class="card" id="loginBox"><h2 data-i18n="entryLogin">تسجيل الدخول / Connexion</h2>
+<div class="f"><div><label data-i18n="username">اسم المستخدم</label><input id="lu"></div>
+<div><label data-i18n="password">كلمة المرور</label><input id="lp" type="password"></div>
+<div style="flex:0"><button class="btn primary" id="loginBtn" data-i18n="loginBtn">دخول</button></div></div>
+<p class="mut" id="loginMsg"></p></div>
+<div id="entryBox" hidden>
+<div class="f card"><div id="eLineWrap"><label id="eLineLabel" data-i18n="yourLine">خطك / Votre ligne</label><select id="eLine"></select><div class="big" id="eLineName" hidden></div></div>
+<div><label data-i18n="prodDay">نهار الإنتاج</label><input type="date" id="eDate" disabled></div>
+<div><label data-i18n="yourTeam">فريقك الحالي / Votre équipe en cours</label><select id="eTeam" disabled hidden><option>A</option><option>B</option><option>C</option></select><div class="big" id="eTeamName"></div></div>
+<div style="flex:0"><button class="btn" id="logoutBtn" data-i18n="logout">خروج</button></div></div><p class="mut" id="lockedNote" data-i18n="lockedNote"></p>
+<div class="card"><h2 data-i18n="hourlyProd">الإنتاج بالساعة / Production horaire</h2><div id="eHours"></div>
+<p class="mut" data-i18n="hourlyNote">كل ساعة تتسجل وحدها. كان الهدف ما تحققش، يتبعث إشعار بالإيميل لمسؤول الإنتاج.</p></div>
+<div class="card"><h2 data-i18n="dailyInd">مؤشرات النهار / Indicateurs du jour</h2>
+<div class="f">
+<div><label data-i18n="safety">سلامة / Sécurité (حوادث)</label><input type="number" id="dSafety"></div>
+<div><label data-i18n="quality">جودة / Qualité (%)</label><input type="number" step="any" id="dQuality"></div>
+<div><label data-i18n="absence">غياب / Absence</label><input type="number" id="dAbsence"></div>
+<div><label>5S (0-5)</label><input type="number" step="any" min="0" max="5" id="dFiveS"></div>
+<div style="flex:0"><button class="btn primary" id="dailySave" data-i18n="save">حفظ</button></div></div></div>
+<div class="card"><h2 data-i18n="handover">تسليم الوردية / Passation de quart</h2>
+<div class="f"><div><input id="handNote" data-i18n-ph="handoverPh" placeholder="عطل مازال، انتظار مادة، ملاحظة للفريق اللي بعدو..."></div>
+<div style="flex:0"><button class="btn primary" id="handSave" data-i18n="saveHandover">حفظ التسليم</button></div></div>
+<div id="handList" class="mut"></div></div>
+</div>
+</section>
+
+<section class="page" id="page-archive">
+<div class="f card controls">
+<div><label data-i18n="arcMonth">الشهر</label><input type="month" id="arcMonth"></div>
+<div><label data-i18n="arcFrom">من</label><input type="date" id="arcFrom"></div>
+<div><label data-i18n="arcTo">إلى</label><input type="date" id="arcTo"></div>
+<div><label data-i18n="line">الخط</label><select id="arcLine"></select></div>
+<div><label data-i18n="team">الفريق</label><select id="arcTeam"><option value="" data-i18n="allABC">الكل A+B+C</option><option>A</option><option>B</option><option>C</option></select></div>
+<div style="flex:0"><button class="btn primary" id="arcExport" data-i18n="arcExport">تصدير CSV / Excel</button></div>
+</div>
+<div class="grid" id="arcCards"></div>
+<div class="card"><h2 data-i18n="arcDaily">الإنتاج اليومي مقابل الهدف</h2><div id="arcChart"></div></div>
+<div class="card"><h2 data-i18n="teamCompare">مقارنة الفرق</h2><div id="arcTeams"></div></div>
+<div class="card"><h2 data-i18n="arcLineCompare">مقارنة الخطوط</h2><div id="arcLines"></div></div>
+<div class="card"><h2 data-i18n="arcDailyTable">تفاصيل الأيام</h2><div id="arcTable"></div></div>
+</section>
+
+<section class="page" id="page-admin">
+<div class="card" id="adminGate"><h2 data-i18n="adminLogin">دخول الإدارة / Connexion Admin</h2>
+<p class="mut" data-i18n="adminGate">الأدمين هو مدير الحسابات. الدخول هنا منفصل على دخول مسؤولي الخطوط.</p>
+<div class="f"><div><label data-i18n="username">اسم المستخدم</label><input id="au"></div>
+<div><label data-i18n="password">كلمة المرور</label><input id="ap" type="password"></div>
+<div style="flex:0"><button class="btn primary" id="adminLoginBtn" data-i18n="loginBtn">دخول</button></div></div>
+<p class="mut" id="adminLoginMsg"></p></div>
+<div id="adminBox" hidden>
+<div class="f card"><div><b data-i18n="accountManager">مدير الحسابات</b> <span class="mut" id="adminWho"></span></div>
+<div style="flex:0"><button class="btn" id="adminLogoutBtn" data-i18n="logout">خروج</button></div></div>
+<div class="card"><h2 data-i18n="companyLogo">Logo de l'entreprise</h2>
+<p class="mut" data-i18n="logoNote">PNG/JPG, affiché dans l'en-tête pour tout le monde.</p>
+<div class="f"><div style="flex:0"><button class="btn primary" id="importLogo" data-i18n="importLogo">Importer le logo</button></div>
+<div style="flex:0"><button class="btn danger" id="removeLogo" data-i18n="removeLogo">Supprimer le logo</button></div></div></div>
+<div class="card"><h2 data-i18n="linesAdmin">خطوط الإنتاج / Lignes (تزيد وتنقص حسب الحاجة)</h2><div id="aLines"></div>
+<div class="f"><div><input id="newLine" data-i18n-ph="newLinePh" placeholder="اسم الخط الجديد"></div>
+<div style="flex:0"><button class="btn primary" id="addLine" data-i18n="addLine">+ زيد خط</button></div></div></div>
+<div class="card"><h2 data-i18n="accounts">الحسابات / Comptes</h2><div id="aUsers"></div>
+<div class="f"><div><label data-i18n="name">الاسم</label><input id="nuName"></div>
+<div><label data-i18n="username">اسم المستخدم</label><input id="nuUser" autocomplete="off" data-i18n-ph="usernamePh" placeholder="اكتب اسم المستخدم"></div>
+<div><label data-i18n="password">كلمة المرور</label><div style="display:flex;gap:6px"><input id="nuPass" type="text" autocomplete="new-password" data-i18n-ph="passwordPh" placeholder="اكتب كلمة المرور" style="flex:1"><button type="button" class="btn" id="toggleNuPass" data-i18n="hidePw">إخفاء</button></div></div>
+<div style="flex:0"><label>&nbsp;</label><button type="button" class="btn" id="genCreds" data-i18n="generateCreds">اقترح اسم وكلمة مرور</button></div>
+<div><label data-i18n="role">الدور</label><select id="nuRole"><option value="controller" data-i18n="lineManager">مسؤول خط</option><option value="admin" data-i18n="navAdmin">Admin</option></select></div>
+<div><label data-i18n="line">الخط</label><select id="nuLine"></select></div>
+<div style="flex:0"><button class="btn primary" id="addUser" data-i18n="addAccount">+ حساب</button></div></div></div>
+<div class="card"><h2 data-i18n="emailSmtp">الإيميل / Email &amp; SMTP</h2>
+<div class="f"><div><label data-i18n="managerEmail">إيميل مسؤول الإنتاج</label><input id="cfgManager" placeholder="production@usine.tn"></div>
+<div><label data-i18n="teamEmailA">إيميل الفريق A</label><input id="cfgTeamA" placeholder="equipe-a@usine.tn"></div>
+<div><label data-i18n="teamEmailB">إيميل الفريق B</label><input id="cfgTeamB" placeholder="equipe-b@usine.tn"></div>
+<div><label data-i18n="teamEmailC">إيميل الفريق C</label><input id="cfgTeamC" placeholder="equipe-c@usine.tn"></div></div>
+<div class="f" style="margin-top:8px"><div><label>SMTP host</label><input id="cfgHost" placeholder="smtp.gmail.com"></div>
+<div><label>Port</label><input id="cfgPort" type="number" placeholder="587"></div></div>
+<div class="f" style="margin-top:8px"><div><label>SMTP user</label><input id="cfgUser"></div>
+<div><label>SMTP password</label><input id="cfgPass" type="password"></div>
+<div><label>From</label><input id="cfgFrom"></div>
+<div style="flex:0"><button class="btn primary" id="cfgSave" data-i18n="saveSettings">حفظ الإعدادات</button></div></div>
+<p class="mut" data-i18n="reportsNote">تقارير آخر الوردية 14:00 / 22:00 / 06:00 + تقرير النهار المجمع 06:00 تتبعث وحدها. بلا SMTP، الإشعارات تتسجل في القاعدة برك.</p>
+<div class="f"><div style="flex:0"><button class="btn" id="testReport" data-i18n="testReport">جرّب تقرير توا</button></div>
+<div style="flex:0"><button class="btn" id="showAlerts" data-i18n="recentAlerts">آخر الإشعارات</button></div></div>
+<pre id="alertsOut" class="mut" style="white-space:pre-wrap"></pre></div>
+<div class="card"><h2 data-i18n="actionPlan">خطة العمل / Plan d'action</h2><div id="aActions"></div>
+<div class="f"><div><label data-i18n="action">الإجراء</label><input id="actName"></div>
+<div><label data-i18n="line">الخط</label><select id="actLine"></select></div>
+<div><label data-i18n="owner">المسؤول</label><input id="actOwner"></div>
+<div><label data-i18n="date">التاريخ</label><input type="date" id="actDate"></div>
+<div style="flex:0"><button class="btn primary" id="addAction" data-i18n="addAction">+ إجراء</button></div></div></div>
+</div>
+</section>
+</main>
+<div id="wallboard" hidden></div>
+<button id="exitDisplayBtn" data-i18n="exitFullscreen">الخروج من العرض الكامل</button>
+<div id="toast"></div>
+<script>
+'use strict';
+
+const I18N={
+ar:{title:'لوحة المصنع',navGlobal:'العرض العام',fullscreen:'وضع العرض الكامل',exitFullscreen:'الخروج من العرض الكامل',fullscreenBlocked:'وضع العرض مفعّل — المتصفح منع ملء الشاشة الكامل، اضغط Esc للخروج',navLine:'عرض الخط',navEntry:'إدخال الخط',navAdmin:'الإدارة',prodDay:'نهار الإنتاج',team:'الفريق',allABC:'الكل A+B+C',all:'الكل',teamCompare:'مقارنة الفرق',allLines:'الخطوط الكل',line:'الخط',perHour:'الإنتاج بالساعة مقابل الهدف — 8 ساعات الفريق الحالي',currentTeam:'الفريق الحالي',handover:'تسليم الوردية',login:'تسجيل الدخول',username:'اسم المستخدم',password:'كلمة المرور',loginBtn:'دخول',logout:'خروج',hourlyProd:'الإنتاج بالساعة',hourlyNote:'كل ساعة تتسجل وحدها. كان الهدف ما تحققش، يتبعث إشعار بالإيميل لمسؤول الإنتاج.',dailyInd:'مؤشرات النهار',safety:'سلامة (حوادث)',quality:'جودة (%)',absence:'غياب',save:'حفظ',saveHandover:'حفظ التسليم',handoverPh:'عطل مازال، انتظار مادة، ملاحظة للفريق اللي بعدو...',adminGate:'الأدمين هو مدير الحسابات: الخطوط والحسابات والإيميل وخطة العمل. الدخول هنا منفصل على دخول مسؤولي الخطوط.',entryLogin:'دخول مسؤول الخط / الأدمين',chooseLine:'اختر الخط',adminControllerNote:'الأدمين كمراقب : اختر أي خط، والفريق مفروض حسب الساعة',adminController:'الأدمين (مراقب)',adminLogin:'دخول الإدارة',accountManager:'مدير الحسابات',yourLine:'خطك',yourTeam:'فريقك الحالي',lockedNote:'الخط والفريق مفروضين : الخط حسب حسابك والفريق حسب الساعة',adminOnly:'الدخول هذا للإدارة برك',entryOnly:'الدخول هذا لمسؤولي الخطوط والأدمين كمراقب',linesAdmin:'خطوط الإنتاج (تزيد وتنقص حسب الحاجة)',newLinePh:'اسم الخط الجديد',addLine:'+ زيد خط',accounts:'الحسابات',name:'الاسم',role:'الدور',lineManager:'مسؤول خط',addAccount:'+ حساب',usernamePh:'اكتب اسم المستخدم',passwordPh:'اكتب كلمة المرور',generateCreds:'اقترح اسم وكلمة مرور',showPw:'إظهار',hidePw:'إخفاء',credsSuggested:'اقتراح جاهز، بدّلو كيما تحب قبل الحفظ',emailSmtp:'الإيميل و SMTP',managerEmail:'إيميل مسؤول الإنتاج',teamEmailA:'إيميل الفريق A',teamEmailB:'إيميل الفريق B',teamEmailC:'إيميل الفريق C',saveSettings:'حفظ الإعدادات',reportsNote:'إشعار الهدف يمشي لمسؤول الإنتاج + إيميل فريق الساعة، تقرير الوردية لمسؤول الإنتاج + إيميل الفريق، وتقرير النهار المجمع 06:00 لمسؤول الإنتاج + الفرق الثلاثة. بلا SMTP، تتسجل في القاعدة برك.',testReport:'جرّب تقرير توا',recentAlerts:'آخر الإشعارات',actionPlan:'خطة العمل',action:'الإجراء',owner:'المسؤول',date:'التاريخ',addAction:'+ إجراء',
+totalProd:'الإنتاج الكلي',scrap:'الخردة',stops:'التوقفات',lines:'الخطوط',teamWord:'فريق',noLines:'لا خطوط',prodTarget:'إنتاج/هدف',stop:'توقف',safetyW:'سلامة',qualityW:'جودة',absenceW:'غياب',hour:'ساعة',target:'هدف',production:'إنتاج',open:'فتح',reason:'سبب',noNotes:'لا ملاحظات',reasonMiss:'سبب عدم تحقيق الهدف',openMin:'فتح (min)',stopMin:'توقف (min)',remove:'نحي',users:'مستخدم',status:'حالة',stOpen:'مفتوح',stDoing:'جارٍ',stDone:'منجز',
+saveError:'خطأ في الحفظ: ',badLogin:'بيانات الدخول غير صحيحة',welcome:'مرحبا ',hourSaved:'تم حفظ الساعة ✓',alertSent:'إشعار تبعث لمسؤول الإنتاج 📧',alertLogged:'إشعار تسجل (الإيميل موش مهيأ)',confirmDelLine:'تنحي الخط هذا؟',saved:'تم الحفظ ✓',handoverSaved:'تم حفظ التسليم ✓',needUserPw:'اسم مستخدم وكلمة مرور 6 أحرف على الأقل',accountCreated:'تم إنشاء الحساب ✓',emailSaved:'تم حفظ إعدادات الإيميل ✓',sent:'تبعث 📧',loggedOnly:'تسجل برك: ',noAlerts:'لا إشعارات',notSent:'ما تبعثش: ',companyLogo:'شعار الشركة',importLogo:'استورد الشعار',removeLogo:'نحّي الشعار',logoNote:'PNG/JPG، يظهر في الأعلى للناس الكل. تنجم تنقر على بلاصة الشعار زادا.',logoSaved:'تم حفظ الشعار ✓',logoRemoved:'تم حذف الشعار ✓',logoBadType:'اختار تصويرة PNG ولا JPG',logoTooBig:'التصويرة كبيرة برشا، جرّب أصغر',displayMode:'وضع العرض',modeStandard:'عادي',modeWallboard:'Wallboard + Andon',wbGlobal:'المصنع الكل',wbToday:'إنتاج النهار مقابل الهدف',andonAlert:'تنبيه Andon',belowTarget:'تحت الهدف بالساعة',lineStopped:'الخط متوقف',gap:'الفارق',missedHours:'ساعات ما تحققش هدفها في الوردية',wbRotation:'الدوران الآلي',wbPrev:'السابق',wbNext:'التالي',wbPause:'إيقاف مؤقت',wbResume:'كمّل',wbSpeed:'سرعة الدوران',navArchive:'أرشيف وتقارير',arcMonth:'اختيار شهر سريع',arcFrom:'من تاريخ',arcTo:'إلى تاريخ',arcExport:'تصدير CSV / Excel',arcDaily:'الإنتاج اليومي مقابل الهدف',arcLineCompare:'مقارنة الخطوط في الفترة',arcDailyTable:'تفاصيل الأيام',arcPeriod:'الفترة',arcDays:'نهار',arcNoData:'لا بيانات في الفترة هذي',arcExported:'تم تصدير الملف ✓',installApp:'📱 نصّب التطبيق',installHint:'زيد الداشبورد لشاشة الهاتف الرئيسية'},
+fr:{title:"Tableau de bord d'usine",navGlobal:'Affichage global',fullscreen:'Plein écran',exitFullscreen:'Quitter le plein écran',fullscreenBlocked:"Mode affichage activé — plein écran bloqué par le navigateur, Échap pour quitter",navLine:'Affichage ligne',navEntry:'Saisie ligne',navAdmin:'Admin',prodDay:'Jour de production',team:'Équipe',allABC:'Toutes A+B+C',all:'Toutes',teamCompare:'Comparaison des équipes',allLines:'Toutes les lignes',line:'Ligne',perHour:"Production par heure vs objectif — 8 h de l'équipe en cours",currentTeam:'Équipe en cours',handover:'Passation de quart',login:'Connexion',username:"Nom d'utilisateur",password:'Mot de passe',loginBtn:'Entrer',logout:'Sortir',hourlyProd:'Production horaire',hourlyNote:"Chaque heure est enregistrée séparément. Si l'objectif n'est pas atteint, un e-mail est envoyé au responsable de production.",dailyInd:'Indicateurs du jour',safety:'Sécurité (accidents)',quality:'Qualité (%)',absence:'Absence',save:'Enregistrer',saveHandover:'Enregistrer la passation',handoverPh:"Panne en cours, attente matière, note pour l'équipe suivante...",adminGate:"L'admin est le gestionnaire des comptes : lignes, comptes, e-mail et plan d'action. Connexion séparée de celle des responsables de ligne.",entryLogin:"Connexion responsable de ligne / admin",chooseLine:"Choisir la ligne",adminControllerNote:"Admin contrôleur : choisissez n'importe quelle ligne, équipe imposée par l'heure",adminController:"admin (contrôleur)",adminLogin:"Connexion Admin",accountManager:"Gestionnaire des comptes",yourLine:"Votre ligne",yourTeam:"Votre équipe en cours",lockedNote:"Ligne et équipe imposées : ligne selon votre compte, équipe selon l'heure",adminOnly:"Connexion réservée à l'admin",entryOnly:"Responsables de ligne et admin contrôleur ici",linesAdmin:'Lignes de production (ajout/retrait selon besoin)',newLinePh:'Nom de la nouvelle ligne',addLine:'+ Ajouter une ligne',accounts:'Comptes',name:'Nom',role:'Rôle',lineManager:'Responsable de ligne',addAccount:'+ Compte',usernamePh:"Saisir le nom d'utilisateur",passwordPh:'Saisir le mot de passe',generateCreds:'Proposer identifiant et mot de passe',showPw:'Afficher',hidePw:'Masquer',credsSuggested:'Proposition prête, modifiez-la avant enregistrement',emailSmtp:'E-mail & SMTP',managerEmail:'E-mail du responsable de production',teamEmailA:"E-mail de l'équipe A",teamEmailB:"E-mail de l'équipe B",teamEmailC:"E-mail de l'équipe C",saveSettings:'Enregistrer les réglages',reportsNote:"Alerte horaire : responsable de production + e-mail de l'équipe en cours. Rapport de quart : responsable + e-mail de l'équipe. Rapport du jour combiné 06:00 : responsable + les 3 équipes. Sans SMTP, journalisé seulement.",testReport:'Tester un rapport',recentAlerts:'Alertes récentes',actionPlan:"Plan d'action",action:'Action',owner:'Responsable',date:'Date',addAction:'+ Action',
+totalProd:'Production totale',scrap:'Rebuts',stops:'Arrêts',lines:'Lignes',teamWord:'Équipe',noLines:'Aucune ligne',prodTarget:'Prod./Objectif',stop:'Arrêt',safetyW:'Sécurité',qualityW:'Qualité',absenceW:'Absence',hour:'Heure',target:'Objectif',production:'Production',open:'Ouverture',reason:'Motif',noNotes:'Aucune note',reasonMiss:"Motif de l'objectif manqué",openMin:'Ouv. (min)',stopMin:'Arrêt (min)',remove:'Retirer',users:'Utilisateur',status:'État',stOpen:'Ouvert',stDoing:'En cours',stDone:'Terminé',
+saveError:"Erreur d'enregistrement : ",badLogin:'Identifiants incorrects',welcome:'Bienvenue ',hourSaved:'Heure enregistrée ✓',alertSent:'Alerte envoyée au responsable de production 📧',alertLogged:'Alerte journalisée (e-mail non configuré)',confirmDelLine:'Retirer cette ligne ?',saved:'Enregistré ✓',handoverSaved:'Passation enregistrée ✓',needUserPw:"Nom d'utilisateur et mot de passe de 6 caractères minimum",accountCreated:'Compte créé ✓',emailSaved:'Réglages e-mail enregistrés ✓',sent:'Envoyé 📧',loggedOnly:'Journalisé seulement : ',noAlerts:'Aucune alerte',notSent:'Non envoyé : ',companyLogo:"Logo de l'entreprise",importLogo:'Importer le logo',removeLogo:'Supprimer le logo',logoNote:"PNG/JPG, affiché dans l'en-tête pour tout le monde. Vous pouvez aussi cliquer sur l'emplacement du logo.",logoSaved:'Logo enregistré ✓',logoRemoved:'Logo supprimé ✓',logoBadType:'Choisissez une image PNG ou JPG',logoTooBig:'Image trop grande, essayez plus petite',displayMode:"Mode d'affichage",modeStandard:'Standard',modeWallboard:'Wallboard + Andon',wbGlobal:'Toute l\'usine',wbToday:"Production du jour vs objectif",andonAlert:'Alerte Andon',belowTarget:"Sous l'objectif horaire",lineStopped:'Ligne arrêtée',gap:'Écart',missedHours:'Heures manquées du quart',wbRotation:'Rotation automatique',wbPrev:'Précédent',wbNext:'Suivant',wbPause:'Pause',wbResume:'Reprendre',wbSpeed:'Vitesse de rotation',navArchive:'Archives et rapports',arcMonth:'Mois (rapide)',arcFrom:'Du',arcTo:'Au',arcExport:'Exporter CSV / Excel',arcDaily:'Production quotidienne vs objectif',arcLineCompare:'Comparaison des lignes sur la période',arcDailyTable:'Détail par jour',arcPeriod:'Période',arcDays:'jours',arcNoData:'Aucune donnée sur cette période',arcExported:'Fichier exporté ✓',installApp:"📱 Installer l'app",installHint:"Ajouter le tableau de bord à l'écran d'accueil"},
+en:{title:'Factory Dashboard',navGlobal:'Global Display',fullscreen:'Fullscreen',exitFullscreen:'Exit fullscreen',fullscreenBlocked:'Display mode on — browser blocked fullscreen, press Esc to exit',navLine:'Line Display',navEntry:'Line Entry',navAdmin:'Admin',prodDay:'Production day',team:'Team',allABC:'All A+B+C',all:'All',teamCompare:'Team comparison',allLines:'All lines',line:'Line',perHour:"Hourly production vs target — current team's 8 hours",currentTeam:'Current team',handover:'Shift handover',login:'Login',username:'Username',password:'Password',loginBtn:'Log in',logout:'Log out',hourlyProd:'Hourly production',hourlyNote:'Each hour is saved separately. If the target is missed, an email alert goes to the production manager.',dailyInd:'Daily indicators',safety:'Safety (incidents)',quality:'Quality (%)',absence:'Absence',save:'Save',saveHandover:'Save handover',handoverPh:'Ongoing breakdown, waiting for material, note for the next team...',adminGate:'The admin is the account manager: lines, accounts, email and action plan. This login is separate from line managers.',entryLogin:'Line manager / admin login',chooseLine:'Choose line',adminControllerNote:'Admin as controller: choose any line, team imposed by the clock',adminController:'admin (controller)',adminLogin:'Admin login',accountManager:'Account manager',yourLine:'Your line',yourTeam:'Your current team',lockedNote:'Line and team are imposed: line from your account, team from the clock',adminOnly:'Admin login only',entryOnly:'Line managers and admin-as-controller log in here',linesAdmin:'Production lines (add/remove as needed)',newLinePh:'New line name',addLine:'+ Add line',accounts:'Accounts',name:'Name',role:'Role',lineManager:'Line manager',addAccount:'+ Account',usernamePh:'Type the username',passwordPh:'Type the password',generateCreds:'Suggest username & password',showPw:'Show',hidePw:'Hide',credsSuggested:'Suggestion ready, edit it before saving',emailSmtp:'Email & SMTP',managerEmail:'Production manager email',teamEmailA:'Team A email',teamEmailB:'Team B email',teamEmailC:'Team C email',saveSettings:'Save settings',reportsNote:'Hourly alert: production manager + current team email. Shift report: manager + that team email. Combined daily report 06:00: manager + all 3 team emails. Without SMTP, logged only.',testReport:'Test a report now',recentAlerts:'Recent alerts',actionPlan:'Action plan',action:'Action',owner:'Owner',date:'Date',addAction:'+ Action',
+totalProd:'Total production',scrap:'Scrap',stops:'Stops',lines:'Lines',teamWord:'Team',noLines:'No lines',prodTarget:'Prod./Target',stop:'Stop',safetyW:'Safety',qualityW:'Quality',absenceW:'Absence',hour:'Hour',target:'Target',production:'Production',open:'Open',reason:'Reason',noNotes:'No notes',reasonMiss:'Reason target missed',openMin:'Open (min)',stopMin:'Stop (min)',remove:'Remove',users:'User',status:'Status',stOpen:'Open',stDoing:'In progress',stDone:'Done',
+saveError:'Save error: ',badLogin:'Incorrect login details',welcome:'Welcome ',hourSaved:'Hour saved ✓',alertSent:'Alert sent to production manager 📧',alertLogged:'Alert logged (email not configured)',confirmDelLine:'Remove this line?',saved:'Saved ✓',handoverSaved:'Handover saved ✓',needUserPw:'Username and a password of at least 6 characters',accountCreated:'Account created ✓',emailSaved:'Email settings saved ✓',sent:'Sent 📧',loggedOnly:'Logged only: ',noAlerts:'No alerts',notSent:'Not sent: ',companyLogo:'Company logo',importLogo:'Import logo',removeLogo:'Remove logo',logoNote:'PNG/JPG, shown in the header for everyone. You can also click the logo area.',logoSaved:'Logo saved ✓',logoRemoved:'Logo removed ✓',logoBadType:'Choose a PNG or JPG image',logoTooBig:'Image too large, try a smaller one',displayMode:'Display mode',modeStandard:'Standard',modeWallboard:'Wallboard + Andon',wbGlobal:'Whole factory',wbToday:'Today production vs target',andonAlert:'Andon alert',belowTarget:'Below hourly target',lineStopped:'Line stopped',gap:'Gap',missedHours:'Missed hours this shift',wbRotation:'Auto-rotation',wbPrev:'Previous',wbNext:'Next',wbPause:'Pause',wbResume:'Resume',wbSpeed:'Rotation speed',navArchive:'Archive & Reports',arcMonth:'Quick month',arcFrom:'From',arcTo:'To',arcExport:'Export CSV / Excel',arcDaily:'Daily production vs target',arcLineCompare:'Line comparison over period',arcDailyTable:'Day-by-day details',arcPeriod:'Period',arcDays:'days',arcNoData:'No data in this period',arcExported:'File exported ✓',installApp:'📱 Install app',installHint:'Add the dashboard to the home screen'}
+};
+let LANG=localStorage.getItem('fd-lang')||'ar';
+function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k}
+function applyLang(l){LANG=['ar','fr','en'].includes(l)?l:'ar';localStorage.setItem('fd-lang',LANG);
+ document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+ document.title='Factory Dashboard — '+t('title');
+ document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+ document.querySelectorAll('[data-i18n-ph]').forEach(el=>el.placeholder=t(el.dataset.i18nPh));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+ if(typeof renderAll==='function'&&store&&store.settings)renderAll()}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>applyLang(b.dataset.lang));
+
+const $=id=>document.getElementById(id);
+const SHIFT_HOURS={A:[6,7,8,9,10,11,12,13],B:[14,15,16,17,18,19,20,21],C:[22,23,0,1,2,3,4,5]};
+let store={}, me=null, meEntry=null, meAdmin=null;
+function prodDate(d){const x=new Date(d||Date.now());if(x.getHours()<6)x.setDate(x.getDate()-1);
+ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function curTeam(){const h=new Date().getHours();return h>=6&&h<14?'A':h>=14&&h<22?'B':'C'}
+function lines(){return (store.settings&&store.settings.lines)||[]}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3500)}
+async function loadState(){const r=await fetch('/api/state');const j=await r.json();if(j.ok&&j.data)store=j.data;
+ store.settings=store.settings||{lines:['خط الإنتاج 1']};store.hourly=store.hourly||{};store.daily=store.daily||{};
+ store.users=store.users||[];store.actions=store.actions||{};store.handovers=store.handovers||[];store.config=store.config||{};renderAll()}
+let saveTimer=null;
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{
+ const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:store})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)toast(t('saveError')+(j.error||r.status));},300)}
+function hoursOf(team){return team?SHIFT_HOURS[team]:[...SHIFT_HOURS.A,...SHIFT_HOURS.B,...SHIFT_HOURS.C]}
+const SHIFT_RANGE={A:'06:00–14:00',B:'14:00–22:00',C:'22:00–06:00'};
+function displayHours(team){return SHIFT_HOURS[team||curTeam()]}
+function lineStats(date,li,team){const r=((store.hourly||{})[date]||{})[li]||{};let t=0,a=0,b=0,o=0,s=0;
+ hoursOf(team).forEach(h=>{t+=+(r.t?.[h]||0);a+=+(r.a?.[h]||0);b+=+(r.b?.[h]||0);o+=+(r.o?.[h]||0);s+=+(r.s?.[h]||0)});
+ return{t,a,b,o,s,pct:t?Math.round(a/t*100):0}}
+function card(title,val,sub,cls){return `<div class="card"><div class="mut">${title}</div><div class="big ${cls||''}">${val}</div><div class="mut">${sub||''}</div></div>`}
+function fillLineSelects(){const opts=lines().map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');
+ const arc=$('arcLine');if(arc){const av=arc.value;arc.innerHTML='<option value="">'+t('allLines')+'</option>'+opts;arc.value=av}
+ ['lSel','eLine','nuLine','actLine'].forEach(id=>{const el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v});
+ lockEntryLine()}
+function entryUser(){return meEntry||meAdmin}
+function isAdminController(){const u=entryUser();return !!(u&&u.role==='admin')}
+function entryLine(){return meEntry&&meEntry.role!=='admin'&&meEntry.lines&&meEntry.lines.length?+meEntry.lines[0]:+$('eLine').value||0}
+function lockEntryLine(){const sel=$('eLine'),name=$('eLineName'),team=curTeam();
+ // Controleur: ligne imposee par le compte. Admin controleur: ligne au choix.
+ // Equipe toujours imposee par l'heure, jour de production courant.
+ if(isAdminController()){
+  sel.hidden=false;sel.disabled=false;name.hidden=true;
+  $('eLineLabel').textContent=t('chooseLine');
+  $('lockedNote').textContent=t('adminControllerNote')}
+ else if(meEntry&&meEntry.lines&&meEntry.lines.length){const li=meEntry.lines[0];
+  sel.value=li;sel.hidden=true;sel.disabled=true;
+  name.hidden=false;name.textContent=lines()[li]||'';
+  $('eLineLabel').textContent=t('yourLine');
+  $('lockedNote').textContent=t('lockedNote')}
+ else{sel.hidden=true;sel.disabled=true;name.hidden=true}
+ const ts=$('eTeam');ts.value=team;ts.disabled=true;ts.hidden=true;
+ $('eTeamName').textContent=team+' · '+SHIFT_RANGE[team];
+ const ed=$('eDate');ed.value=prodDate();ed.disabled=true}
+function renderGlobal(){const date=$('gDate').value||prodDate(),team=$('gTeam').value;
+ let T=0,A=0,B=0,S=0;const rows=lines().map((n,i)=>{const st=lineStats(date,i,team);T+=st.t;A+=st.a;B+=st.b;S+=st.s;
+  const d=(store.daily[date]||{})[i]||{};
+  return `<tr><td>${esc(n)}</td><td>${st.a}/${st.t}</td><td class="${st.pct>=100?'ok':st.pct>=85?'warn':'bad'}">${st.pct}%</td><td>${st.b}</td><td>${st.s} min</td><td>${d.safety??'-'}</td><td>${d.quality??'-'}</td><td>${d.absence??'-'}</td><td>${d.fiveS??'-'}</td></tr>`}).join('');
+ const pct=T?Math.round(A/T*100):0;
+ $('gCards').innerHTML=card(t('totalProd'),A+' / '+T,pct+'%',pct>=100?'ok':pct>=85?'warn':'bad')
+  +card(t('scrap'),B,'')+card(t('stops'),S+' min','')+card(t('lines'),lines().length,t('teamWord')+' '+(team||t('all')));
+ $('gTeams').innerHTML=['A','B','C'].map(tm=>{let tt=0,aa=0;lines().forEach((_,i)=>{const st=lineStats(date,i,tm);tt+=st.t;aa+=st.a});
+  const p=tt?Math.round(aa/tt*100):0;return `<p>${t('teamWord')} ${tm} — ${aa}/${tt} (${p}%)</p><div class="bar"><i style="width:${Math.min(p,100)}%"></i></div>`}).join('');
+ $('gLines').innerHTML=`<table><tr><th>${t('line')}</th><th>${t('prodTarget')}</th><th>%</th><th>${t('scrap')}</th><th>${t('stop')}</th><th>${t('safetyW')}</th><th>${t('qualityW')}</th><th>${t('absenceW')}</th><th>5S</th></tr>${rows||`<tr><td colspan="9">${t('noLines')}</td></tr>`}</table>`}
+function renderLine(){const li=+$('lSel').value||0,date=$('lDate').value||prodDate(),team=$('lTeam').value||curTeam();
+ const st=lineStats(date,li,team),d=(store.daily[date]||{})[li]||{};
+ $('lCards').innerHTML=card(esc(lines()[li]||''),st.a+' / '+st.t,st.pct+'%',st.pct>=100?'ok':'warn')
+  +card(t('scrap'),st.b,'')+card(t('stops'),st.s+' min',t('open')+' '+st.o+' min')
+  +card(t('safetyW')+' / '+t('qualityW')+' / '+t('absenceW')+' / 5S',[d.safety??'-',d.quality??'-',d.absence??'-',d.fiveS??'-'].join(' · '),'');
+ const r=((store.hourly||{})[date]||{})[li]||{};
+ $('lHourNote').textContent=t('teamWord')+' '+team+' · '+SHIFT_RANGE[team]+(team===curTeam()?' · '+t('currentTeam'):'');
+ $('lTable').innerHTML=`<table><tr><th>${t('hour')}</th><th>${t('team')}</th><th>${t('target')}</th><th>${t('production')}</th><th>%</th><th>${t('scrap')}</th><th>${t('open')}</th><th>${t('stop')}</th><th>${t('reason')}</th></tr>`
+  +displayHours(team).map(h=>{const t=+(r.t?.[h]||0),a=+(r.a?.[h]||0),p=t?Math.round(a/t*100):0;
+   return `<tr><td>${String(h).padStart(2,'0')}:00</td><td>${esc(r.team?.[h]||'')}</td><td>${t}</td><td>${a}</td><td class="${t&&a<t?'bad':'ok'}">${t?p+'%':'-'}</td><td>${r.b?.[h]||0}</td><td>${r.o?.[h]||0}</td><td>${r.s?.[h]||0}</td><td>${esc(r.r?.[h]||'')}</td></tr>`}).join('')+'</table>';
+ $('lHand').innerHTML=(store.handovers||[]).filter(x=>x.line===li).slice(0,8)
+  .map(x=>`<p>• [${x.prodDate} · ${x.team}] ${esc(x.note)}</p>`).join('')||`<p class="mut">${t('noNotes')}</p>`}
+function renderEntry(){lockEntryLine();const li=entryLine(),date=prodDate(),team=curTeam();
+ const r=((store.hourly||{})[date]||{})[li]||{};
+ $('eHours').innerHTML=`<table><tr><th>${t('hour')}</th><th>${t('target')}</th><th>${t('production')}</th><th>${t('scrap')}</th><th>${t('openMin')}</th><th>${t('stopMin')}</th><th>${t('reasonMiss')}</th><th></th></tr>`
+  +SHIFT_HOURS[team].map(h=>`<tr><td>${String(h).padStart(2,'0')}:00</td>
+   <td><input type="number" id="ht${h}" value="${r.t?.[h]??''}"></td>
+   <td><input type="number" id="ha${h}" value="${r.a?.[h]??''}"></td>
+   <td><input type="number" id="hb${h}" value="${r.b?.[h]??''}"></td>
+   <td><input type="number" id="ho${h}" value="${r.o?.[h]??''}"></td>
+   <td><input type="number" id="hs${h}" value="${r.s?.[h]??''}"></td>
+   <td><input id="hr${h}" value="${esc(r.r?.[h]||'')}"></td>
+   <td><button class="btn primary" data-hsave="${h}" data-i18n="save">${t('save')}</button></td></tr>`).join('')+'</table>';
+ const d=(store.daily[date]||{})[li]||{};
+ $('dSafety').value=d.safety??'';$('dQuality').value=d.quality??'';$('dAbsence').value=d.absence??'';$('dFiveS').value=d.fiveS??'';
+ $('handList').innerHTML=(store.handovers||[]).filter(x=>x.line===li).slice(0,5)
+  .map(x=>`<p>• [${x.prodDate} · ${x.team}] ${esc(x.note)}</p>`).join('')}
+async function hashPw(p,salt){const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},key,256);
+ return 'pbkdf2$'+[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function renderAdmin(){const isAdmin=!!meAdmin;
+ $('adminGate').hidden=isAdmin;$('adminBox').hidden=!isAdmin;if(!isAdmin)return;
+ $('aLines').innerHTML=lines().map((n,i)=>`<p>${esc(n)} <button class="btn danger" data-delline="${i}">${t('remove')}</button></p>`).join('');
+ $('aUsers').innerHTML=`<table><tr><th>${t('name')}</th><th>${t('users')}</th><th>${t('role')}</th><th>${t('lines')}</th><th></th></tr>`
+  +store.users.map(u=>`<tr><td>${esc(u.name||'')}</td><td>${esc(u.username)}</td><td>${u.role}</td><td>${(u.lines||[]).map(i=>esc(lines()[i]||i)).join(', ')}</td><td><button class="btn danger" data-deluser="${esc(u.username)}">${t('remove')}</button></td></tr>`).join('')+'</table>';
+ const c=store.config||{},sm=c.smtp||{};
+ $('cfgManager').value=c.managerEmail||'';const te=c.teamEmails||{};$('cfgTeamA').value=te.A||'';$('cfgTeamB').value=te.B||'';$('cfgTeamC').value=te.C||'';$('cfgHost').value=sm.host||'';$('cfgPort').value=sm.port||587;
+ $('cfgUser').value=sm.user||'';$('cfgFrom').value=sm.from||'';
+ const acts=Object.values(store.actions||{});
+ $('aActions').innerHTML=`<table><tr><th>${t('action')}</th><th>${t('line')}</th><th>${t('owner')}</th><th>${t('date')}</th><th>${t('status')}</th><th></th></tr>`
+  +acts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(lines()[a.line]||'')}</td><td>${esc(a.owner||'')}</td><td>${esc(a.date||'')}</td>
+   <td><select data-actstatus="${a.id}">${[t('stOpen'),t('stDoing'),t('stDone')].map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+   <td><button class="btn danger" data-delact="${a.id}">${t('remove')}</button></td></tr>`).join('')+'</table>'}
+function renderLogo(){const img=$('companyLogo'),ph=$('logoPlaceholder'),box=$('logoBox');
+ if(store.logo){img.src=store.logo;img.hidden=false;ph.hidden=true}else{img.removeAttribute('src');img.hidden=true;ph.hidden=false}
+ box.classList.toggle('admin',!!meAdmin);box.title=meAdmin?t('importLogo'):t('companyLogo');
+ const rm=$('removeLogo');if(rm)rm.disabled=!store.logo}
+
+function arcDates(){let from=$('arcFrom').value,to=$('arcTo').value;
+ if(!from||!to){const now=new Date();to=prodDate();from=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';$('arcFrom').value=from;$('arcTo').value=to}
+ if(from>to)[from,to]=[to,from];
+ const out=[],d=new Date(from+'T12:00:00'),end=new Date(to+'T12:00:00');
+ while(d<=end&&out.length<400){out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1)}
+ return out}
+function arcStats(dates,li,team){let T=0,A=0,B=0,S=0,O=0;
+ dates.forEach(date=>{(li==null?lines().map((_,i)=>i):[li]).forEach(i=>{const st=lineStats(date,i,team||null);T+=st.t;A+=st.a;B+=st.b;S+=st.s;O+=st.o})});
+ return{t:T,a:A,b:B,s:S,o:O,pct:T?Math.round(A/T*100):0}}
+function arcBar(label,st){return `<p>${label} — ${st.a}/${st.t} (${st.pct}%) · ${t('scrap')} ${st.b} · ${t('stops')} ${st.s} min</p><div class="bar"><i style="width:${Math.min(st.pct,100)}%"></i></div>`}
+function renderArchive(){if(!$('arcCards'))return;
+ const dates=arcDates(),li=$('arcLine').value===''?null:+$('arcLine').value,team=$('arcTeam').value||null;
+ const tot=arcStats(dates,li,team);
+ $('arcCards').innerHTML=card(t('arcPeriod'),dates.length+' '+t('arcDays'),dates[0]+' → '+dates[dates.length-1])
+  +card(t('totalProd'),tot.a+' / '+tot.t,tot.pct+'%',tot.pct>=100?'ok':tot.pct>=85?'warn':'bad')
+  +card(t('scrap'),tot.b,'')+card(t('stops'),tot.s+' min',t('open')+' '+tot.o+' min');
+ const daily=dates.map(date=>({date,st:arcStats([date],li,team)}));
+ const max=Math.max(1,...daily.map(x=>Math.max(x.st.t,x.st.a)));
+ const W=Math.max(600,daily.length*26),H=220,bw=Math.max(6,(W/daily.length)*0.36);
+ $('arcChart').innerHTML=(tot.t||tot.a)?`<div style="overflow-x:auto"><svg width="${W}" height="${H+34}" role="img">`
+  +daily.map((x,i)=>{const cx=(i+0.5)*(W/daily.length),th=x.st.t/max*H,ah=x.st.a/max*H;
+   return `<rect x="${cx-bw-1}" y="${H-th}" width="${bw}" height="${th}" fill="#475569"><title>${x.date} ${t('target')} ${x.st.t}</title></rect>`
+   +`<rect x="${cx+1}" y="${H-ah}" width="${bw}" height="${ah}" fill="${x.st.t&&x.st.a<x.st.t?'#f59e0b':'#22c55e'}"><title>${x.date} ${t('production')} ${x.st.a}/${x.st.t} (${x.st.pct}%)</title></rect>`
+   +(daily.length<=62?`<text x="${cx}" y="${H+16}" fill="#94a3b8" font-size="9" text-anchor="middle" transform="rotate(-45 ${cx} ${H+16})">${x.date.slice(5)}</text>`:'')}).join('')
+  +'</svg></div>':`<p class="mut">${t('arcNoData')}</p>`;
+ $('arcTeams').innerHTML=['A','B','C'].map(tm=>arcBar(t('teamWord')+' '+tm,arcStats(dates,li,tm))).join('');
+ $('arcLines').innerHTML=lines().map((n,i)=>arcBar(esc(n),arcStats(dates,i,team))).join('')||`<p class="mut">${t('noLines')}</p>`;
+ $('arcTable').innerHTML=`<div style="overflow-x:auto"><table><tr><th>${t('date')}</th><th>${t('production')}</th><th>${t('target')}</th><th>%</th><th>${t('scrap')}</th><th>${t('stops')}</th></tr>`
+  +daily.map(x=>`<tr><td>${x.date}</td><td>${x.st.a}</td><td>${x.st.t}</td><td class="${x.st.pct>=100?'ok':x.st.pct>=85?'warn':'bad'}">${x.st.t?x.st.pct+'%':'-'}</td><td>${x.st.b}</td><td>${x.st.s} min</td></tr>`).join('')+'</table></div>'}
+function exportArchive(){const dates=arcDates(),li=$('arcLine').value===''?null:+$('arcLine').value,team=$('arcTeam').value||null;
+ const rows=[[t('date'),t('line'),t('team'),t('production'),t('target'),'%','scrap','stops_min','open_min']];
+ dates.forEach(date=>{(li==null?lines().map((_,i)=>i):[li]).forEach(i=>{
+  (team?[team]:['A','B','C']).forEach(tm=>{const st=lineStats(date,i,tm);
+   rows.push([date,lines()[i]||i,tm,st.a,st.t,st.t?st.pct+'%':'',st.b,st.s,st.o])})})});
+ const csv='\uFEFF'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download='factory-report-'+dates[0]+'_'+dates[dates.length-1]+'.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast(t('arcExported'))}
+function renderAll(){
+ // Auth UI first: login must enter even if a display widget fails.
+ try{renderAdmin()}catch(e){console.error(e)}
+ $('loginBox').hidden=!!(meEntry||meAdmin);$('entryBox').hidden=!(meEntry||meAdmin);
+ [renderLogo,fillLineSelects,renderGlobal,renderLine,renderArchive].forEach(fn=>{try{fn()}catch(e){console.error(e)}});
+ if(window.__wbActive){try{renderWallboard()}catch(e){console.error(e)}}
+ if(meEntry||meAdmin){try{renderEntry()}catch(e){console.error(e)}}
+ try{renderAdmin()}catch(e){console.error(e)}
+ // A logged-in line manager cannot access the Admin page at all.
+ // Admin (entry or admin scope) keeps both entrances.
+ const ctrlOnly=meEntry&&meEntry.role!=='admin';
+ document.querySelector('nav button[data-page="admin"]').style.display=ctrlOnly?'none':'';
+ if(ctrlOnly&&document.querySelector('.page.on')?.id==='page-admin'){
+  document.querySelector('nav button[data-page="entry"]').click()}
+ $('adminWho').textContent=meAdmin?('👤 '+meAdmin.username):'';
+ $('who').textContent=meAdmin?('👤 '+meAdmin.username+' (admin)')
+  :meEntry?(meEntry.role==='admin'?('👤 '+meEntry.username+' ('+t('adminController')+')')
+  :('👤 '+meEntry.username+' ('+t('yourLine')+' '+(lines()[meEntry.lines?.[0]]||'')+')')):''}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+b.dataset.page));renderAll()});
+['gDate','gTeam'].forEach(id=>$(id).onchange=renderGlobal);
+['lSel','lDate','lTeam'].forEach(id=>$(id).onchange=renderLine);
+['eLine','eDate','eTeam'].forEach(id=>$(id).onchange=renderEntry);
+['arcFrom','arcTo','arcLine','arcTeam'].forEach(id=>$(id).onchange=renderArchive);
+$('arcMonth').onchange=()=>{const v=$('arcMonth').value;if(!v)return;const[y,m]=v.split('-').map(Number);$('arcFrom').value=v+'-01';const last=new Date(y,m,0).getDate();$('arcTo').value=v+'-'+String(last).padStart(2,'0');renderArchive()};
+$('arcExport').onclick=exportArchive;
+async function doLogin(scope,uId,pId,msgId){
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({username:$(uId).value.trim(),password:$(pId).value,scope})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){$(msgId).textContent=r.status===403?(scope==='admin'?t('adminOnly'):t('entryOnly')):t('badLogin');return null}
+ return j.user}
+$('loginBtn').onclick=async()=>{const u=await doLogin('entry','lu','lp','loginMsg');if(!u)return;
+ meEntry=u;me=u;meAdmin=null;toast(t('welcome')+u.username);await loadState();document.querySelector('nav button[data-page="entry"]').click()};
+$('adminLoginBtn').onclick=async()=>{const u=await doLogin('admin','au','ap','adminLoginMsg');if(!u)return;
+ meAdmin=u;meEntry=null;me=null;toast(t('welcome')+u.username);await loadState();document.querySelector('nav button[data-page="admin"]').click()};
+$('logoutBtn').onclick=async()=>{await fetch('/api/logout',{method:'POST'});
+ meEntry=null;me=null;meAdmin=null;await loadState()};
+$('adminLogoutBtn').onclick=async()=>{await fetch('/api/logout',{method:'POST'});
+ meAdmin=null;meEntry=null;me=null;await loadState()};
+document.addEventListener('click',async e=>{
+ const hb=e.target.closest('[data-hsave]');
+ if(hb){const h=+hb.dataset.hsave,li=entryLine(),date=prodDate(),team=curTeam();
+  store.hourly[date]=store.hourly[date]||{};const r=store.hourly[date][li]=store.hourly[date][li]||{};
+  ['t','a','b','o','s','r','team'].forEach(k=>r[k]=r[k]||[]);
+  r.t[h]=+$('ht'+h).value||0;r.a[h]=+$('ha'+h).value||0;r.b[h]=+$('hb'+h).value||0;
+  r.o[h]=+$('ho'+h).value||0;r.s[h]=+$('hs'+h).value||0;r.r[h]=$('hr'+h).value;r.team[h]=team;
+  save();toast(t('hourSaved'));
+  if(r.t[h]>0&&r.a[h]<r.t[h]){const resp=await fetch('/api/alert',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({line:li,team,hour:h,target:r.t[h],actual:r.a[h],reason:r.r[h]})});
+   const j=await resp.json().catch(()=>({}));toast(j.sent?t('alertSent'):t('alertLogged'))}
+  setTimeout(loadState,600);return}
+ const dl=e.target.closest('[data-delline]');
+ if(dl){const i=+dl.dataset.delline;if(!confirm(t('confirmDelLine')))return;
+  store.settings.lines.splice(i,1);
+  Object.values(store.hourly).forEach(day=>{const nd={};Object.keys(day).forEach(k=>{const n=+k;if(n<i)nd[n]=day[k];else if(n>i)nd[n-1]=day[k]});Object.keys(day).forEach(k=>delete day[k]);Object.assign(day,nd)});
+  store.users.forEach(u=>u.lines=(u.lines||[]).filter(x=>x!==i).map(x=>x>i?x-1:x));save();renderAll();return}
+ const du=e.target.closest('[data-deluser]');
+ if(du){store.users=store.users.filter(u=>u.username!==du.dataset.deluser);save();renderAll();return}
+ const da=e.target.closest('[data-delact]');
+ if(da){delete store.actions[da.dataset.delact];save();renderAll();return}});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-actstatus]');
+ if(s&&store.actions[s.dataset.actstatus]){store.actions[s.dataset.actstatus].status=s.value;save()}});
+$('dailySave').onclick=()=>{const li=entryLine(),date=prodDate();
+ store.daily[date]=store.daily[date]||{};
+ store.daily[date][li]={safety:$('dSafety').value,quality:$('dQuality').value,absence:$('dAbsence').value,fiveS:$('dFiveS').value};
+ save();toast(t('saved'));setTimeout(loadState,600)};
+$('handSave').onclick=()=>{const note=$('handNote').value.trim();if(!note)return;
+ store.handovers.unshift({at:new Date().toISOString(),prodDate:prodDate(),team:curTeam(),line:entryLine(),note});
+ store.handovers=store.handovers.slice(0,200);$('handNote').value='';save();renderEntry();toast(t('handoverSaved'))};
+$('addLine').onclick=()=>{const n=$('newLine').value.trim();if(!n)return;
+ store.settings.lines.push(n);$('newLine').value='';save();renderAll()};
+$('toggleNuPass').onclick=()=>{const f=$('nuPass');f.type=f.type==='password'?'text':'password';
+ $('toggleNuPass').textContent=t(f.type==='password'?'showPw':'hidePw')};
+$('genCreds').onclick=()=>{
+ const base=($('nuName').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,''))
+  ||($('nuRole').value==='admin'?'admin':'ligne'+((+$('nuLine').value||0)+1));
+ let un=base,n=1;const taken=new Set((store.users||[]).map(u=>u.username));
+ while(taken.has(un)){n++;un=base+n}
+ const words=['soleil','atelier','prod','equipe','usine','qualite','shift','ligne'];
+ const pw=words[Math.floor(Math.random()*words.length)]+'-'+Math.floor(1000+Math.random()*9000);
+ $('nuUser').value=un;$('nuPass').value=pw;$('nuPass').type='text';
+ $('toggleNuPass').textContent=t('hidePw');toast(t('credsSuggested'))};
+$('addUser').onclick=async()=>{const un=$('nuUser').value.trim(),pw=$('nuPass').value;
+ if(!un||pw.length<6){toast(t('needUserPw'));return}
+ const salt=String(Math.random()).slice(2)+Date.now();
+ store.users.push({id:'u'+Date.now(),name:$('nuName').value.trim(),username:un,salt,hash:await hashPw(pw,salt),
+  role:$('nuRole').value,lines:$('nuRole').value==='admin'?[]:[+$('nuLine').value]});
+ save();$('nuName').value='';$('nuUser').value='';$('nuPass').value='';renderAll();toast(t('accountCreated'))};
+$('cfgSave').onclick=()=>{store.config={managerEmail:$('cfgManager').value.trim(),teamEmails:{A:$('cfgTeamA').value.trim(),B:$('cfgTeamB').value.trim(),C:$('cfgTeamC').value.trim()},
+ smtp:{host:$('cfgHost').value.trim(),port:+$('cfgPort').value||587,user:$('cfgUser').value.trim(),
+ pass:$('cfgPass').value||((store.config||{}).smtp||{}).pass||'',from:$('cfgFrom').value.trim()}};
+ save();toast(t('emailSaved'))};
+$('testReport').onclick=async()=>{const r=await fetch('/api/report/test',{method:'POST',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const j=await r.json();
+ $('alertsOut').textContent=(j.sent?t('sent'):t('loggedOnly')+(j.error||''))+'\n\n'+(j.body||'')};
+$('showAlerts').onclick=async()=>{const r=await fetch('/api/alerts');const j=await r.json();
+ $('alertsOut').textContent=(j.alerts||[]).map(a=>`#${a.id} ${a.at} [${a.kind}] ${a.subject} — ${a.recipient?'→ '+a.recipient+' · ':''}${a.sent?t('sent'):t('notSent')+(a.error||'')}`).join('\n')||t('noAlerts')};
+$('addAction').onclick=()=>{const id='a'+Date.now();
+ store.actions[id]={id,name:$('actName').value.trim(),line:+$('actLine').value,owner:$('actOwner').value.trim(),
+ date:$('actDate').value,status:t('stOpen')};save();renderAll()};
+
+$('logoBox').onclick=()=>{if(meAdmin)$('logoFile').click()};
+$('importLogo').onclick=()=>$('logoFile').click();
+$('removeLogo').onclick=()=>{if(!meAdmin)return;store.logo=null;save();renderLogo();toast(t('logoRemoved'))};
+$('logoFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file||!meAdmin)return;
+ if(!['image/png','image/jpeg'].includes(file.type)){toast(t('logoBadType'));return}
+ try{
+  const url=URL.createObjectURL(file);
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  URL.revokeObjectURL(url);
+  // Redimensionne pour rester sous ~2 Mo en data URL
+  let scale=Math.min(1,900/img.naturalWidth,360/img.naturalHeight),dataUrl='';
+  for(let attempt=0;attempt<6;attempt++){
+   const c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   dataUrl=c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',0.88);
+   if(dataUrl.length<1900000)break;
+   if(file.type==='image/png'&&attempt===2){dataUrl=c.toDataURL('image/jpeg',0.85);if(dataUrl.length<1900000)break}
+   scale*=0.7;
+  }
+  if(dataUrl.length>=2000000){toast(t('logoTooBig'));return}
+  store.logo=dataUrl;save();renderLogo();toast(t('logoSaved'));
+ }catch(err){toast(t('logoBadType'))}
+};
+applyLang(LANG);
+const pd=prodDate();['gDate','lDate','eDate'].forEach(id=>$(id).value=pd);
+$('eTeam').value=curTeam();$('lTeam').value=curTeam();let lastTeam=curTeam();
+setInterval(()=>{const ct=curTeam();$('clock').textContent=new Date().toLocaleString('fr-TN')+' · '+t('teamWord')+' '+ct+' · '+t('prodDay')+' '+prodDate();
+ if(ct!==lastTeam){lastTeam=ct;$('lTeam').value=ct;$('lDate').value=prodDate();renderLine();lockEntryLine();if(meEntry||meAdmin)renderEntry()}},1000);
+fetch('/api/me').then(r=>r.json()).then(j=>{if(j.ok&&j.user){
+ if(j.user.scope==='admin')meAdmin=j.user;else{meEntry=j.user;me=j.user}}loadState()});
+const es=new EventSource('/api/events');
+es.addEventListener('connected',()=>$('liveDot').classList.add('on'));
+es.addEventListener('state',()=>loadState());
+es.onerror=()=>$('liveDot').classList.remove('on');
+
+// Wallboard + Andon : ecran TV atelier. Rotation Global -> chaque ligne
+// toutes les 15 s, chiffres enormes, fond orange/rouge + clignotement doux
+// quand une ligne est sous l'objectif de l'heure en cours ou arretee.
+let wbActive=false,wbIdx=0,wbPaused=false,wbTimer=null,wbSpeed=+(localStorage.getItem('wbSpeed')||15);if(![5,10,15,30].includes(wbSpeed))wbSpeed=15;
+function wbPctCls(p){return p>=100?'ok':p>=85?'warn':'bad'}
+function wbAlerts(){
+ const date=prodDate(),h=new Date().getHours(),day=(store.hourly||{})[date]||{},out=[];
+ lines().forEach((n,i)=>{const r=day[i]||{},tg=+(r.t?.[h]||0),ac=+(r.a?.[h]||0),sp=+(r.s?.[h]||0);
+  if(sp>0)out.push({line:n,sev:'red',kind:'stopped',gap:Math.max(tg-ac,0),reason:r.r?.[h]||'',stop:sp,hour:h});
+  else if(tg>0&&ac<tg)out.push({line:n,sev:'orange',kind:'below',gap:tg-ac,reason:r.r?.[h]||'',hour:h})});
+ return out}
+function wbMissed(){
+ const date=prodDate(),team=curTeam(),hrs=SHIFT_HOURS[team],pos=hrs.indexOf(new Date().getHours());
+ const upto=pos<0?hrs:hrs.slice(0,pos+1),day=(store.hourly||{})[date]||{};let total=0;const per=[];
+ lines().forEach((n,i)=>{const r=day[i]||{};let c=0;
+  upto.forEach(h=>{const tg=+(r.t?.[h]||0);if(tg>0&&+(r.a?.[h]||0)<tg)c++});
+  per.push(c);total+=c});
+ return{total,per}}
+function renderWallboard(){
+ const wb=$('wallboard');if(!wb)return;
+ const date=prodDate(),team=curTeam(),ls=lines();
+ if(wbIdx>ls.length)wbIdx=0;
+ const alerts=wbAlerts(),missed=wbMissed();
+ wb.className=alerts.some(a=>a.sev==='red')?'andon-red':alerts.length?'andon-orange':'';
+ const clock=new Date().toLocaleTimeString('fr-TN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ let title,main,sub,bars='';
+ if(wbIdx===0){
+  let T=0,A=0;const stats=ls.map((n,i)=>{const st=lineStats(date,i,null);T+=st.t;A+=st.a;return st});
+  const pct=T?Math.round(A/T*100):0;
+  title=t('wbGlobal');main=A+' / '+T;sub=t('wbToday')+' · <span class="'+wbPctCls(pct)+'">'+pct+'%</span>';
+  bars='<div class="wb-lines">'+ls.map((n,i)=>{const st=stats[i];
+   return '<div class="wb-line"><div class="nm">'+esc(n)+'</div><div class="vl '+wbPctCls(st.pct)+'">'+st.a+' / '+st.t+' · '+st.pct+'%</div>'
+    +'<div class="bar"><i style="width:'+Math.min(st.pct,100)+'%;background:'+(st.pct>=100?'var(--ok)':st.pct>=85?'var(--warn)':'var(--bad)')+'"></i></div></div>'}).join('')+'</div>';
+ }else{
+  const li=wbIdx-1,st=lineStats(date,li,null);
+  title=ls[li]||'';main=st.a+' / '+st.t;
+  sub=t('wbToday')+' · <span class="'+wbPctCls(st.pct)+'">'+st.pct+'%</span> · '+t('scrap')+' '+st.b+' · '+t('stops')+' '+st.s+' min';
+  bars='<div class="wb-lines"><div class="wb-line"><div class="nm">'+esc(title)+'</div><div class="vl '+wbPctCls(st.pct)+'">'+st.pct+'%</div>'
+   +'<div class="bar"><i style="width:'+Math.min(st.pct,100)+'%;background:'+(st.pct>=100?'var(--ok)':st.pct>=85?'var(--warn)':'var(--bad)')+'"></i></div></div></div>';
+ }
+ const pctMain=main;
+ const andon=alerts.length?'<div class="wb-andon"><div class="a-title">🚨 '+t('andonAlert')+'</div>'
+  +alerts.map(a=>'<div class="a-line">'+esc(a.line)+'</div><div class="a-detail">'
+   +(a.kind==='stopped'?t('lineStopped')+' · '+a.stop+' min':t('belowTarget'))
+   +' · '+String(a.hour).padStart(2,'0')+':00 · '+t('gap')+' -'+a.gap
+   +(a.reason?' · '+esc(a.reason):'')+'</div>').join('')+'</div>':'';
+ const dots=Array.from({length:ls.length+1},(_,i)=>i===wbIdx?'●':'○').join('');
+ const logo=store.logo?'<div class="wb-logo"><img src="'+store.logo+'" alt=""></div>':'';
+ wb.innerHTML='<div class="wb-head">'+logo+'<div class="wb-clock" id="wbClock">🕐 '+clock+'</div>'
+  +'<div class="wb-team">'+t('teamWord')+' '+team+' · '+SHIFT_RANGE[team]+'</div></div>'
+  +'<div class="wb-title">'+esc(title)+'</div>'
+  +'<div class="wb-huge">'+pctMain+'</div>'
+  +'<div class="wb-sub">'+sub+'</div>'
+  +andon+bars
+  +'<div class="wb-missed">⏱ '+t('missedHours')+' : '+missed.total
+  +(ls.length>1?' ('+ls.map((n,i)=>esc(n)+' '+missed.per[i]).join(' · ')+')':'')+'</div>'
+  +'<div class="wb-dots">'+dots+'</div>'
+  +'<div class="wb-controls"><button id="wbPrevBtn">⏮ '+t('wbPrev')+'</button>'
+  +'<button id="wbPauseBtn">'+(wbPaused?'▶ '+t('wbResume'):'⏸ '+t('wbPause'))+'</button>'
+  +'<button id="wbNextBtn">'+t('wbNext')+' ⏭</button>'
+  +'<label style="font-size:1.2rem;color:inherit">'+t('wbSpeed')+' <select id="wbSpeedSel">'
+  +[5,10,15,30].map(v=>'<option value="'+v+'"'+(v===wbSpeed?' selected':'')+'>'+v+' s</option>').join('')
+  +'</select></label></div>'
+  +'<button class="wb-exit" id="wbExitBtn">'+t('exitFullscreen')+'</button>';
+ const ex=$('wbExitBtn');if(ex)ex.onclick=()=>exitWallboard();
+ const pv=$('wbPrevBtn');if(pv)pv.onclick=()=>{wbIdx=(wbIdx-1+ls.length+1)%(ls.length+1);renderWallboard();wbSchedule()};
+ const nx=$('wbNextBtn');if(nx)nx.onclick=()=>{wbIdx=(wbIdx+1)%(ls.length+1);renderWallboard();wbSchedule()};
+ const pa=$('wbPauseBtn');if(pa)pa.onclick=()=>{wbPaused=!wbPaused;renderWallboard();wbSchedule()};
+ const sp=$('wbSpeedSel');if(sp)sp.onchange=()=>{wbSpeed=+sp.value;localStorage.setItem('wbSpeed',wbSpeed);wbSchedule()};
+}
+function wbSchedule(){clearTimeout(wbTimer);if(!wbActive||wbPaused)return;
+ wbTimer=setTimeout(()=>{if(!wbActive||wbPaused)return;wbIdx=(wbIdx+1)%(lines().length+1);renderWallboard();wbSchedule()},wbSpeed*1000)}
+function enterWallboard(){
+ wbActive=true;window.__wbActive=true;wbIdx=0;
+ document.querySelectorAll('.modeSel').forEach(s=>s.value='wallboard');
+ document.body.classList.add('wallboard-mode');$('wallboard').hidden=false;
+ enterDisplay();renderWallboard();wbSchedule();
+}
+function exitWallboard(fromDisplay){
+ wbActive=false;window.__wbActive=false;clearTimeout(wbTimer);
+ document.body.classList.remove('wallboard-mode');
+ const wb=$('wallboard');if(wb){wb.hidden=true;wb.className=''}
+ document.querySelectorAll('.modeSel').forEach(s=>s.value='standard');
+ if(!fromDisplay)exitDisplay();
+}
+document.querySelectorAll('.modeSel').forEach(s=>s.onchange=()=>{
+ if(s.value==='wallboard')enterWallboard();else exitWallboard()});
+let wbHour=new Date().getHours();
+setInterval(()=>{if(!wbActive)return;const now=new Date(),c=$('wbClock');
+ if(c)c.textContent='🕐 '+now.toLocaleTimeString('fr-TN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ if(now.getHours()!==wbHour){wbHour=now.getHours();renderWallboard()}},1000);
+
+// Mode affichage usine : masque navigation/langue/commandes, agrandit
+// KPI/tableaux/graphiques, horloge + equipe restent visibles, bouton de
+// sortie fixe. Le plein ecran natif est tente, mais le mode affichage
+// fonctionne meme s'il est bloque (toast d'information dans ce cas).
+let displayMode=false,nativeFs=false;
+function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function enterDisplay(){
+ if(displayMode)return;
+ displayMode=true;document.body.classList.add('display-mode');
+ const el=document.documentElement;
+ const req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(req){
+  try{
+   const p=req.call(el);
+   if(p&&p.catch)p.catch(()=>{if(displayMode)toast(t('fullscreenBlocked'))});
+  }catch(e){toast(t('fullscreenBlocked'))}
+ }else toast(t('fullscreenBlocked'));
+}
+function exitDisplay(){
+ if(window.__wbActive)exitWallboard(true);
+ if(!displayMode)return;
+ displayMode=false;document.body.classList.remove('display-mode');
+ if(fsElement()){
+  const ex=document.exitFullscreen||document.webkitExitFullscreen;
+  if(ex){const p=ex.call(document);if(p&&p.catch)p.catch(()=>{})}
+ }
+}
+document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=()=>displayMode?exitDisplay():enterDisplay());
+$('exitDisplayBtn').onclick=exitDisplay;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')exitDisplay()});
+function onFsChange(){
+ const fs=!!fsElement();
+ // Echap en plein ecran natif : le navigateur sort du natif sans toujours
+ // envoyer la touche a la page ; sortir aussi du mode affichage.
+ if(nativeFs&&!fs&&displayMode)exitDisplay();
+ nativeFs=fs;
+}
+document.addEventListener('fullscreenchange',onFsChange);
+document.addEventListener('webkitfullscreenchange',onFsChange);
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById('installBtn');if(b){b.hidden=false;b.title=(typeof t==='function')?t('installHint'):'';}});
+document.addEventListener('click',async e=>{if(e.target.id!=='installBtn'||!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;e.target.hidden=true;});
+window.addEventListener('appinstalled',()=>{const b=document.getElementById('installBtn');if(b)b.hidden=true;});
+</script>
+</body>
+</html>

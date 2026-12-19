@@ -1,0 +1,33 @@
+FACTORY DASHBOARD — مصنع جنيريك، 3 فرق
+========================================
+Lancer : node server.js  puis http://localhost:4400/
+Postes/ecrans : http://IP-DU-PC-SERVEUR:4400/
+
+Pages : Global Display (tous les lignes + comparaison A/B/C),
+Line Display (par ligne, par heure), Line Entry (responsable de ligne),
+Admin (lignes dynamiques, comptes, email/SMTP, plan d'action).
+
+Equipes A 06-14, B 14-22, C 22-06. Jour de production des 06:00.
+Affichage instantane (SSE) sur tous les ecrans.
+
+Email : dans Admin, saisir l'email du responsable production + SMTP
+(host, port 587 STARTTLS ou 465 SSL, user, password, from).
+- Objectif horaire non atteint -> alerte email immediate au responsable.
+- Rapports automatiques 14:00 (A), 22:00 (B), 06:00 (C + journalier combine).
+- Sans SMTP : alertes/rapports journalises dans la table alerts (Admin > dernieres alertes).
+Compte initial : admin / admin123 — changer le mot de passe des la 1ere connexion
+(creer un nouvel admin puis supprimer l'ancien, ou modifier via un compte admin).
+Admin aussi controleur : le compte admin peut se connecter en Line Entry
+(choix libre de la ligne, equipe imposee par l'heure) en plus de la page Admin.
+Les responsables de ligne restent verrouilles sur leur ligne + equipe en cours.
+
+PWA — تطبيق الهاتف Android
+===========================
+- افتح http://IP-DU-PC-SERVEUR:4400/ في Chrome على الهاتف (نفس Wi-Fi المصنع).
+- Chrome > القائمة ⋮ > « Ajouter à l'écran d'accueil / إضافة إلى الشاشة الرئيسية » :
+  تظهر أيقونة Factory Dashboard وتتحل كيما تطبيق.
+- زر « نصّب التطبيق / Installer l'app » يظهر في الأعلى كان المتصفح يسمح بالتنصيب.
+- ملاحظة مهمة: التنصيب الكامل PWA في Chrome Android يحتاج HTTPS ولا localhost.
+  على عنوان IP محلي بـ HTTP عادي، الإضافة للشاشة الرئيسية تخدم كاختصار
+  (أيقونة + فتح سريع)، والداشبورد تخدم عادي كاملة. للتنصيب الكامل يلزم
+  شهادة HTTPS على السيرفر ولا دومان داخلي بـ HTTPS.

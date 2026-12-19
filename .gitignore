@@ -1,0 +1,18 @@
+# Données locales — jamais sur GitHub
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/backups/
+# Secrets
+*.env
+.env
+*secret*
+*credentials*
+# Node
+node_modules/
+npm-debug.log*
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
