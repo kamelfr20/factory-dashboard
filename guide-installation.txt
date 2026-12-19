@@ -1,0 +1,90 @@
+FACTORY DASHBOARD — GUIDE D'INSTALLATION / دليل التنصيب
+========================================================
+
+CONTENU DU DOSSIER
+------------------
+1-Installateur/                     : l'installateur Windows (INSTALLER.bat)
+2-Fiche-Responsable-de-Ligne.pdf    : fiche A4 a imprimer pour chaque poste
+3-LISEZ-MOI-INSTALLATION.txt        : ce guide
+4-Fiche-Presentation.md             : fiche de presentation de l'outil
+
+1) INSTALLATION SUR LE PC SERVEUR DE L'USINE
+--------------------------------------------
+- Choisir un PC Windows qui reste allume pendant les 3 equipes (A 06:00-14:00, B 14:00-22:00, C 22:00-06:00).
+- IMPORTANT si une ancienne version tourne : Ctrl+Shift+Echap (Gestionnaire des taches),
+  arreter Node.js / node.exe (Fin de tache), supprimer l'ancien raccourci du Bureau.
+- Ouvrir le dossier 1-Installateur, double-cliquer INSTALLER.bat.
+  Si Windows affiche un avertissement bleu : Informations complementaires > Executer quand meme.
+- Node.js s'installe automatiquement (winget) s'il est absent.
+- Fichiers installes dans %LOCALAPPDATA%\FactoryDashboard.
+  La base de donnees existante n'est JAMAIS ecrasee lors d'une reinstallation.
+- Regle pare-feu TCP 4400 (reseau prive) creee automatiquement.
+- Raccourcis crees sur le Bureau et dans le menu Demarrer.
+- Lancer le raccourci Factory Dashboard, puis ouvrir : http://localhost:4400
+- Verification : http://localhost:4400/api/info doit repondre.
+
+2) ADRESSE IP FIXE (tres important)
+-----------------------------------
+- Relever l'adresse IP du PC serveur : touche Windows+R, taper cmd, puis ipconfig.
+  Exemple : 192.168.1.50
+- Fixer cette adresse : IP fixe sur le PC ou reservation DHCP dans le routeur.
+  Sinon l'icone du telephone et les raccourcis des postes cesseront de fonctionner
+  quand l'adresse changera.
+
+3) AUTRES POSTES ET TELEPHONES (meme Wi-Fi / reseau)
+----------------------------------------------------
+- Depuis un autre PC, une TV ou un telephone connecte au meme reseau :
+  http://IP-DU-PC-SERVEUR:4400   (exemple : http://192.168.1.50:4400)
+- Telephone Android : ouvrir l'adresse dans Chrome, menu (trois points),
+  "Ajouter a l'ecran d'accueil" / "Installer l'application", confirmer.
+  Une icone Factory Dashboard apparait et s'ouvre comme une application (PWA).
+  Note : sur une adresse IP locale en HTTP, Chrome ne propose pas toujours
+  l'installation tout seul ; l'ajout manuel ci-dessus donne l'icone et l'ouverture rapide.
+
+4) PREMIERE CONNEXION ADMIN
+---------------------------
+- Page Admin : utilisateur admin / mot de passe admin123
+- Changer immediatement le mot de passe admin (gestion des comptes).
+- L'admin est le gestionnaire des comptes ET un utilisateur controleur :
+  il peut aussi saisir dans Line Entry sur n'importe quelle ligne.
+
+5) COMPTES DES RESPONSABLES DE LIGNE
+------------------------------------
+- Dans Admin > Gestion des comptes : l'admin propose lui-meme le nom
+  d'utilisateur et le mot de passe de chaque responsable, et l'assigne a sa ligne.
+- En Line Entry, le responsable ne voit que SA ligne (imposee par son compte)
+  et l'equipe imposee par l'heure (A 06-14, B 14-22, C 22-06), 8 heures seulement.
+- Imprimer la fiche 2-Fiche-Responsable-de-Ligne.pdf pour chaque poste.
+
+6) EMAILS ET RAPPORTS
+---------------------
+- Dans Admin > E-mail et rapports : saisir l'email du responsable production,
+  un email par equipe (A, B, C), et les parametres SMTP de l'entreprise.
+- Alerte immediate si un objectif horaire n'est pas atteint
+  (responsable production + email de l'equipe concernee).
+- Rapport en fin de chaque equipe : 14:00, 22:00, 06:00
+  (responsable production + equipe concernee).
+- Rapport journalier combine a 06:00 (responsable + les 3 equipes).
+- Sans SMTP configure, les alertes et rapports sont journalises dans Admin.
+
+7) LOGO, AFFICHAGES, ARCHIVE
+----------------------------
+- Logo entreprise : Admin > importer le logo (ou clic sur l'emplacement dans
+  l'en-tete en etant connecte admin). Il apparait sur tous les ecrans.
+- Bouton plein ecran sur Global Display et Line Display.
+- Mode Wallboard + Andon pour la TV de l'atelier : grands chiffres, rotation
+  automatique, fond orange/rouge si une ligne decroche.
+- Page Archive et rapports : revoir la production d'un mois ou plus en arriere,
+  filtres ligne/equipe, export CSV pour Excel.
+- Langues : arabe / francais / anglais, bouton dans l'en-tete.
+
+8) EN CAS DE PROBLEME
+---------------------
+- Ancienne version qui s'ouvre : arreter node.exe (etape 1), reinstaller,
+  rouvrir avec Ctrl+F5.
+- Page inaccessible depuis un poste : verifier meme Wi-Fi/reseau, adresse IP,
+  PC serveur allume, pare-feu port 4400.
+- Mot de passe admin perdu : contacter l'administrateur de l'outil.
+- Sauvegarde automatique quotidienne de la base (14 jours) dans le dossier data\backups.
+
+Bon travail / بالتوفيق
