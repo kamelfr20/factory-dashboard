@@ -1,0 +1,8 @@
+Factory Dashboard - version pack du 26/12/2026
+v2.2 : navigation laterale (sidebar) Astryx atelier comme l'apercu, badge v2.2 dans la barre laterale.
+Sans onglet Scrap (le rebut reste un indicateur KPI / saisie / rapports).
+
+Installation : dossier installer, double-clic INSTALLER.bat (Node.js LTS requis, https://nodejs.org)
+Adresse      : http://localhost:4400/  (autre poste : http://IP-DU-PC:4400/)
+Connexion    : admin / admin123  -> changez le mot de passe des la premiere connexion (page Admin)
+Donnees      : dossier data\ de l'installation - ne jamais ecraser, sauvegarder regulierement

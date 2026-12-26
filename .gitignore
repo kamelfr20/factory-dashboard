@@ -1,18 +1,10 @@
-# Données locales — jamais sur GitHub
-data/*.sqlite
-data/*.sqlite-shm
-data/*.sqlite-wal
-data/backups/
-# Secrets
-*.env
-.env
-*secret*
-*credentials*
-# Node
+# Données locales — jamais publiées
+data/
+app/data/
+*.sqlite
+*.db
+*.log
+serveur.log
 node_modules/
-npm-debug.log*
-# OS / éditeurs
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
